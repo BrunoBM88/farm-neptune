@@ -1,0 +1,46 @@
+FARM NEPTUNE - teste com as impressoras reais
+=============================================
+
+O que precisa
+-------------
+- Um computador Windows na MESMA REDE das impressoras.
+- Node.js instalado (versão LTS): https://nodejs.org
+
+Como usar
+---------
+1. Descompacte esta pasta em qualquer lugar (ex.: Área de Trabalho).
+2. Dê dois cliques em  iniciar.cmd
+   - Na primeira vez o Windows pode perguntar sobre o Firewall: clique em "Permitir"
+     (só é necessário se outros aparelhos da rede forem abrir o painel).
+   - O navegador abre sozinho em http://localhost:8080
+3. Clique na engrenagem (canto superior direito) e troque os IPs de exemplo
+   pelos IPs reais das impressoras. Clique em "Salvar impressoras".
+   (Os IPs ficam gravados no arquivo printers.json desta pasta.)
+4. Deixe a janela preta do iniciar.cmd aberta enquanto usar o painel.
+
+Tela cheia: botão no cabeçalho, F11, ou abra  abrir-painel.cmd http://localhost:8080
+
+Onde achar o IP de cada impressora
+----------------------------------
+Na tela da própria Neptune 4 (Configurações > Rede/Wi-Fi), ou no roteador.
+Para conferir, abra no navegador:  http://IP-DA-IMPRESSORA:7125/server/info
+Se aparecer um texto começando com {"result": ... está tudo certo.
+
+Se uma impressora ficar "Offline"
+---------------------------------
+- Confira o IP e se o computador alcança a impressora (o link acima).
+- No moonraker.conf da impressora (seção [authorization] > trusted_clients),
+  a rede do computador precisa estar liberada. O padrão da Elegoo costuma já
+  incluir 192.168.0.0/16. Se aparecer erro 401/403 no painel, é isso.
+
+Fila de impressão
+-----------------
+O painel usa a fila do Moonraker ([job_queue] no moonraker.conf). Se a impressora
+não tiver, a fila funciona assim mesmo, mas fica guardada só neste navegador
+(aparece "· local" ao lado de "Fila" no detalhe da impressora).
+
+Para testar com cuidado
+-----------------------
+Comece por uma impressora parada: veja temperatura, envie um arquivo pequeno
+para a fila, inicie, pause e continue. Deixe o botão de Emergência (M112) por
+último: ele desliga a impressora na hora e exige FIRMWARE_RESTART.

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f7ec496f-475f-4e34-a30f-c8598aa9112a/styles.css">
+<script src="_ds/nocturne-f7ec496f-475f-4e34-a30f-c8598aa9112a/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>body{margin:0;background:#161826}a{color:var(--color-accent-300)}a:hover{color:var(--color-accent-200)}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(1200px 500px at 0% 0%, var(--color-accent-900), transparent 70%), var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-size:14px">
+
+<header class="nav" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-8);padding:var(--space-6) var(--space-8)">
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <span class="nav-brand" style="font-size:16px;font-weight:500">Farm · Neptune 4 Max</span>
+    <span style="font-size:12px;color:var(--color-neutral-500)">8 impressoras · Klipper / Moonraker · sincronizado agora</span>
+  </div>
+  <div style="display:flex;gap:var(--space-3);flex-wrap:wrap">
+    <span class="tag tag-accent">{{ sum.printingTxt }}</span>
+    <span class="tag tag-outline">{{ sum.pausedTxt }}</span>
+    <span class="tag tag-neutral">{{ sum.freeTxt }}</span>
+    <span class="tag tag-outline" style="color:oklch(0.76 0.12 28)">{{ sum.errorTxt }}</span>
+  </div>
+  <span style="font-size:12px;color:var(--color-neutral-400)">{{ sum.nextTxt }}</span>
+  <div style="margin-left:auto;display:flex;gap:var(--space-3);white-space:nowrap">
+    <button class="btn btn-primary" onClick="{{ openUploadAll }}"><i class="ph ph-upload-simple"></i>Enviar G-code</button>
+    <button class="btn btn-secondary" onClick="{{ askEstopAll }}" style="color:oklch(0.76 0.12 28);border-color:oklch(0.6 0.12 28)"><i class="ph ph-hand-palm"></i>Parar todas</button>
+  </div>
+</header>
+
+<main style="padding:var(--space-8);display:grid;grid-template-columns:{{ gridCols }};gap:var(--space-6)">
+  <sc-for list="{{ printers }}" as="p" hint-placeholder-count="8">
+    <div onClick="{{ p.open }}" style="display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-6);background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:{{ p.edge }};cursor:pointer;min-width:0">
+      <div style="display:flex;align-items:flex-start;gap:var(--space-3)">
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+          <span style="font-size:16px;font-weight:500">{{ p.name }}</span>
+          <span style="font:12px 'JetBrains Mono',monospace;color:var(--color-neutral-500)">{{ p.ip }}</span>
+        </div>
+        <span class="{{ p.tagClass }}" style="margin-left:auto;color:{{ p.tagColor }}">{{ p.statusLabel }}</span>
+      </div>
+
+      <div style="position:relative;aspect-ratio:4/3;border-radius:var(--radius-md);background:radial-gradient(ellipse at 50% 70%, var(--color-accent-900), var(--color-bg) 75%);display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:{{ p.thumbOpacity }}">
+        <sc-if value="{{ p.hasThumb }}" hint-placeholder-val="{{ false }}"><div style="width:80%;height:80%;object-fit:contain;background:center/contain no-repeat;background-image:{{ p.thumbBg }}"></div></sc-if>
+        <sc-if value="{{ p.noThumb }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:var(--space-3)">
+            <i class="ph ph-cube" style="font-size:52px;color:var(--color-accent-700)"></i>
+            <span style="font:11px 'JetBrains Mono',monospace;color:var(--color-neutral-600)">{{ p.thumbLabel }}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ p.isPaused }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><i class="ph ph-pause-circle" style="font-size:56px;color:var(--color-neutral-200)"></i></div></sc-if>
+      </div>
+
+      <sc-if value="{{ p.hasFile }}">
+        <span style="font-size:13px;color:var(--color-neutral-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.file }}</span>
+      </sc-if>
+
+      <sc-if value="{{ p.isActive }}">
+        <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+          <div style="height:4px;border-radius:2px;background:var(--color-neutral-800);overflow:hidden"><div style="height:100%;width:{{ p.pctW }};background:{{ p.barColor }};box-shadow:0 0 10px var(--color-accent)"></div></div>
+          <div style="display:flex;align-items:baseline;gap:var(--space-3)">
+            <span style="font-size:24px;font-weight:500">{{ p.pctTxt }}</span>
+            <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px">
+              <span style="font-size:13px">restam {{ p.remain }}</span>
+              <span style="font-size:12px;color:var(--color-neutral-500)">término {{ p.eta }}</span>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ p.isIdle }}">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:13px">Pronta para imprimir</span>
+          <span style="font-size:12px;color:var(--color-neutral-500)">{{ p.queueTxt }}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ p.isDone }}">
+        <span style="font-size:13px;color:var(--color-accent-300)"><i class="ph ph-check-circle"></i> Concluída — retire a peça da mesa</span>
+      </sc-if>
+      <sc-if value="{{ p.isError }}">
+        <div style="padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:color-mix(in srgb, oklch(0.6 0.12 28) 14%, transparent);font:12px/1.4 'JetBrains Mono',monospace;color:oklch(0.82 0.08 28)">{{ p.error }}</div>
+      </sc-if>
+
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);font-size:12px;color:var(--color-neutral-400);white-space:nowrap">
+        <span><i class="ph ph-thermometer-simple"></i> Bico <span style="color:var(--color-text)">{{ p.nozTxt }}</span></span>
+        <span><i class="ph ph-square-half-bottom"></i> Mesa <span style="color:var(--color-text)">{{ p.bedTxt }}</span></span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:auto;white-space:nowrap">
+        <sc-if value="{{ p.isPrinting }}"><button class="btn btn-secondary" style="flex:1" onClick="{{ p.onPause }}"><i class="ph ph-pause"></i>Pausar</button></sc-if>
+        <sc-if value="{{ p.isPaused }}"><button class="btn btn-primary" style="flex:1" onClick="{{ p.onResume }}"><i class="ph ph-play"></i>Continuar</button></sc-if>
+        <sc-if value="{{ p.isActive }}"><button class="btn btn-ghost" onClick="{{ p.onCancel }}"><i class="ph ph-x"></i>Cancelar</button></sc-if>
+        <sc-if value="{{ p.canStart }}"><button class="btn btn-primary" style="flex:1" onClick="{{ p.onStartNext }}"><i class="ph ph-play"></i>{{ p.startLabel }}</button></sc-if>
+        <sc-if value="{{ p.emptyQueue }}"><button class="btn btn-secondary" style="flex:1" onClick="{{ p.onUpload }}"><i class="ph ph-upload-simple"></i>Enviar arquivo</button></sc-if>
+        <sc-if value="{{ p.isError }}"><button class="btn btn-secondary" style="flex:1" onClick="{{ p.onRestart }}"><i class="ph ph-arrow-clockwise"></i>FIRMWARE_RESTART</button></sc-if>
+      </div>
+    </div>
+  </sc-for>
+</main>
+
+<sc-if value="{{ hasSel }}">
+  <div onClick="{{ closeSel }}" style="position:fixed;inset:0;background:color-mix(in srgb, var(--color-bg) 70%, transparent);z-index:10"></div>
+  <aside style="position:fixed;top:0;right:0;bottom:0;width:min(580px,100vw);overflow:auto;background:var(--color-surface);box-shadow:var(--shadow-lg);z-index:11;display:grid;grid-auto-rows:max-content;align-content:start;gap:var(--space-8);padding:var(--space-8)">
+    <div style="display:flex;align-items:flex-start;gap:var(--space-4)">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:22px;font-weight:500">{{ d.name }}</span>
+        <span style="font:12px 'JetBrains Mono',monospace;color:var(--color-neutral-500)">{{ d.ip }} · Neptune 4 Max · Klipper</span>
+      </div>
+      <span class="{{ d.tagClass }}" style="color:{{ d.tagColor }}">{{ d.statusLabel }}</span>
+      <button class="btn btn-icon btn-ghost" style="margin-left:auto" onClick="{{ closeSel }}" aria-label="Fechar"><i class="ph ph-x"></i></button>
+    </div>
+
+    <div style="aspect-ratio:16/10;border-radius:var(--radius-md);background:radial-gradient(ellipse at 50% 70%, var(--color-accent-900), var(--color-bg) 75%);display:flex;align-items:center;justify-content:center;overflow:hidden">
+      <sc-if value="{{ d.hasThumb }}" hint-placeholder-val="{{ false }}"><div style="width:70%;height:80%;object-fit:contain;background:center/contain no-repeat;background-image:{{ d.thumbBg }}"></div></sc-if>
+      <sc-if value="{{ d.noThumb }}"><div style="display:flex;flex-direction:column;align-items:center;gap:var(--space-3)"><i class="ph ph-cube" style="font-size:80px;color:var(--color-accent-700)"></i><span style="font:11px 'JetBrains Mono',monospace;color:var(--color-neutral-600)">{{ d.thumbLabel }}</span></div></sc-if>
+    </div>
+
+    <sc-if value="{{ d.hasFile }}">
+      <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+        <div style="display:flex;align-items:baseline;gap:var(--space-4)">
+          <span style="font-size:40px;font-weight:500;line-height:1">{{ d.pctTxt }}</span>
+          <span style="font-size:13px;color:var(--color-neutral-300);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ d.file }}</span>
+        </div>
+        <div style="height:6px;border-radius:3px;background:var(--color-neutral-800);overflow:hidden"><div style="height:100%;width:{{ d.pctW }};background:{{ d.barColor }};box-shadow:0 0 12px var(--color-accent)"></div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6) var(--space-4);padding-top:var(--space-3)">
+          <sc-for list="{{ d.stats }}" as="s" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--color-neutral-500)">{{ s.k }}</span><span style="font-size:16px;font-weight:500">{{ s.v }}</span></div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ d.isError }}">
+      <div style="padding:var(--space-4);border-radius:var(--radius-md);background:color-mix(in srgb, oklch(0.6 0.12 28) 14%, transparent);font:13px/1.5 'JetBrains Mono',monospace;color:oklch(0.82 0.08 28)">{{ d.error }}</div>
+    </sc-if>
+
+    <div style="display:flex;gap:var(--space-3);flex-wrap:wrap">
+      <sc-if value="{{ d.isPrinting }}"><button class="btn btn-secondary" onClick="{{ d.onPause }}"><i class="ph ph-pause"></i>Pausar</button></sc-if>
+      <sc-if value="{{ d.isPaused }}"><button class="btn btn-primary" onClick="{{ d.onResume }}"><i class="ph ph-play"></i>Continuar</button></sc-if>
+      <sc-if value="{{ d.isActive }}"><button class="btn btn-ghost" onClick="{{ d.onCancel }}"><i class="ph ph-x"></i>Cancelar impressão</button></sc-if>
+      <sc-if value="{{ d.canStart }}"><button class="btn btn-primary" onClick="{{ d.onStartNext }}"><i class="ph ph-play"></i>{{ d.startLabel }}</button></sc-if>
+      <sc-if value="{{ d.isError }}"><button class="btn btn-secondary" onClick="{{ d.onRestart }}"><i class="ph ph-arrow-clockwise"></i>FIRMWARE_RESTART</button></sc-if>
+      <button class="btn btn-secondary" onClick="{{ d.onEstop }}" style="margin-left:auto;color:oklch(0.76 0.12 28);border-color:oklch(0.6 0.12 28)"><i class="ph ph-hand-palm"></i>Emergência (M112)</button>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:var(--space-4)">
+      <span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-500)">Temperaturas</span>
+      <sc-for list="{{ d.heaters }}" as="h" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:var(--space-4)">
+          <i class="{{ h.icon }}" style="font-size:18px;color:var(--color-accent)"></i>
+          <span style="width:56px">{{ h.label }}</span>
+          <span style="font-size:20px;font-weight:500;width:80px">{{ h.cur }}</span>
+          <span style="font-size:12px;color:var(--color-neutral-500)">alvo</span>
+          <input class="input" type="number" value="{{ h.target }}" onChange="{{ h.onSet }}" style="width:84px">
+          <span style="font-size:12px;color:var(--color-neutral-500)">°C</span>
+          <button class="btn btn-ghost" style="margin-left:auto" onClick="{{ h.onOff }}">Desligar</button>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:var(--space-4)">
+      <div style="display:flex;align-items:center">
+        <span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-500)">Fila · {{ d.queueCount }}</span>
+        <button class="btn btn-ghost" style="margin-left:auto" onClick="{{ d.onUpload }}"><i class="ph ph-plus"></i>Adicionar</button>
+      </div>
+      <sc-for list="{{ d.queue }}" as="q" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3);border-radius:var(--radius-md);background:var(--color-bg)">
+          <div style="width:44px;height:44px;flex:none;border-radius:var(--radius-sm);background:var(--color-accent-900);display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <sc-if value="{{ q.hasThumb }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:100%;object-fit:contain;background:center/contain no-repeat;background-image:{{ q.thumbBg }}"></div></sc-if>
+            <sc-if value="{{ q.noThumb }}"><i class="ph ph-cube" style="font-size:20px;color:var(--color-accent-600)"></i></sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1">
+            <span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ q.name }}</span>
+            <span style="font-size:12px;color:var(--color-neutral-500)">{{ q.dur }}</span>
+          </div>
+          <sc-if value="{{ q.canStart }}"><button class="btn btn-secondary" onClick="{{ q.onStart }}"><i class="ph ph-play"></i>Iniciar</button></sc-if>
+          <button class="btn btn-icon btn-ghost" onClick="{{ q.onUp }}" aria-label="Subir"><i class="ph ph-arrow-up"></i></button>
+          <button class="btn btn-icon btn-ghost" onClick="{{ q.onRemove }}" aria-label="Remover"><i class="ph ph-trash"></i></button>
+        </div>
+      </sc-for>
+      <sc-if value="{{ d.emptyQ }}"><span style="font-size:13px;color:var(--color-neutral-500)">Fila vazia. Envie um .gcode para esta impressora.</span></sc-if>
+    </section>
+  </aside>
+</sc-if>
+
+<sc-if value="{{ up.open }}">
+  <div class="dialog-backdrop" style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center">
+    <div class="dialog" style="width:min(620px,92vw);display:flex;flex-direction:column;gap:var(--space-6)">
+      <div class="dialog-title">Enviar G-code</div>
+      <input type="file" accept=".gcode,.gco,.g" multiple ref="{{ fileRef }}" onChange="{{ onFiles }}" style="display:none">
+      <div onClick="{{ pickFiles }}" onDragOver="{{ onDragOver }}" onDrop="{{ onDrop }}" style="display:flex;flex-direction:column;align-items:center;gap:var(--space-3);padding:var(--space-8);border:1px dashed var(--color-neutral-700);border-radius:var(--radius-md);cursor:pointer;text-align:center" style-hover="border-color:var(--color-accent)">
+        <i class="ph ph-file-arrow-up" style="font-size:32px;color:var(--color-accent)"></i>
+        <span>Arraste arquivos .gcode aqui ou clique para escolher</span>
+        <span style="font-size:12px;color:var(--color-neutral-500)">A miniatura e o tempo estimado são lidos do próprio arquivo (OrcaSlicer / Cura / ElegooSlicer)</span>
+      </div>
+      <sc-for list="{{ up.files }}" as="f" hint-placeholder-count="0">
+        <div style="display:flex;align-items:center;gap:var(--space-4)">
+          <div style="width:40px;height:40px;flex:none;border-radius:var(--radius-sm);background:var(--color-accent-900);display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <sc-if value="{{ f.hasThumb }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:100%;object-fit:contain;background:center/contain no-repeat;background-image:{{ f.thumbBg }}"></div></sc-if>
+            <sc-if value="{{ f.noThumb }}"><i class="ph ph-cube" style="color:var(--color-accent-600)"></i></sc-if>
+          </div>
+          <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span>
+          <span style="font-size:12px;color:var(--color-neutral-500)">{{ f.dur }}</span>
+        </div>
+      </sc-for>
+      <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+        <div style="display:flex;align-items:center"><span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-500)">Destino</span><button class="btn btn-ghost" style="margin-left:auto" onClick="{{ selectFree }}">Só as livres</button><button class="btn btn-ghost" onClick="{{ selectAll }}">Todas</button></div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3)">
+          <sc-for list="{{ up.targets }}" as="t" hint-placeholder-count="8">
+            <button class="{{ t.cls }}" onClick="{{ t.toggle }}" style="justify-content:space-between"><span>{{ t.name }}</span><span style="font-size:11px;opacity:.7">{{ t.st }}</span></button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="dialog-actions" style="display:flex;gap:var(--space-3);justify-content:flex-end">
+        <button class="btn btn-ghost" onClick="{{ closeUpload }}">Cancelar</button>
+        <button class="btn btn-secondary" onClick="{{ uploadQueue }}" disabled="{{ up.disabled }}">Adicionar à fila</button>
+        <button class="btn btn-primary" onClick="{{ uploadPrint }}" disabled="{{ up.disabled }}"><i class="ph ph-play"></i>Enviar e imprimir nas livres</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ cf.open }}">
+  <div class="dialog-backdrop" style="position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center">
+    <div class="dialog" style="width:min(440px,92vw);display:flex;flex-direction:column;gap:var(--space-4)">
+      <div class="dialog-title">{{ cf.title }}</div>
+      <div class="dialog-body" style="color:var(--color-neutral-300);line-height:1.5">{{ cf.body }}</div>
+      <div class="dialog-actions" style="display:flex;gap:var(--space-3);justify-content:flex-end">
+        <button class="btn btn-ghost" onClick="{{ cf.no }}">Voltar</button>
+        <button class="btn btn-secondary" onClick="{{ cf.yes }}" style="color:oklch(0.76 0.12 28);border-color:oklch(0.6 0.12 28)">{{ cf.label }}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;colunas&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;4&quot;,&quot;3&quot;,&quot;2&quot;],&quot;default&quot;:&quot;4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;simular&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const H = 3600, M = 60;
+const job = (file, total, pct, layers, fil) => ({ file, total, elapsed: Math.round(total * pct), layers, fil, thumb: null });
+const q = (id, name, total) => ({ id, name, total, thumb: null });
+const INIT = [
+  { id: 1, status: 'printing', ...job('vaso_espiral_PETG.gcode', 5*H+20*M, .62, 1240, 41), nozT: 240, bedT: 80, queue: [q(11,'clip_cabo_x40.gcode',65*M)] },
+  { id: 2, status: 'printing', ...job('organizador_gaveta_x4.gcode', 9*H+10*M, .18, 640, 88), nozT: 220, bedT: 60, queue: [] },
+  { id: 3, status: 'paused', ...job('miniatura_dragao_0.12mm.gcode', 6*H+45*M, .47, 1580, 12), nozT: 215, bedT: 60, queue: [q(31,'base_dragao.gcode',80*M)] },
+  { id: 4, status: 'printing', ...job('engrenagem_m2_PLA.gcode', 2*H+30*M, .91, 210, 18), nozT: 220, bedT: 60, queue: [] },
+  { id: 5, status: 'idle', ...job(null, 0, 0, 0, 0), nozT: 0, bedT: 0, queue: [q(51,'tampa_caixa_eletrica.gcode',3*H+10*M), q(52,'chaveiro_logo_x24.gcode',2*H+5*M)] },
+  { id: 6, status: 'printing', ...job('base_luminaria_PLA.gcode', 7*H+5*M, .05, 900, 64), nozT: 220, bedT: 60, queue: [] },
+  { id: 7, status: 'error', ...job('suporte_monitor_PETG.gcode', 4*H, .33, 520, 52), nozT: 0, bedT: 0, error: "MCU 'mcu' shutdown: Timer too close — Once the underlying issue is corrected, use FIRMWARE_RESTART.", queue: [] },
+  { id: 8, status: 'done', ...job('caixa_som_painel_frontal.gcode', 3*H+40*M, 1, 380, 30), nozT: 0, bedT: 0, queue: [q(81,'caixa_som_painel_traseiro.gcode',3*H+25*M)] },
+].map(p => ({ ...p, name: 'Max ' + String(p.id).padStart(2, '0'), ip: '192.168.0.' + (110 + p.id), noz: p.nozT || 27, bed: p.bedT || 26 }));
+
+const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / H), m = Math.floor(s % H / M); return h ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m`; };
+const eta = s => { const d = new Date(Date.now() + s * 1000), t = d.toTimeString().slice(0, 5); return d.getDate() !== new Date().getDate() ? 'amanhã ' + t : t; };
+const LABEL = { printing: 'Imprimindo', paused: 'Pausada', idle: 'Ociosa', done: 'Concluída', error: 'Erro' };
+const TAG = { printing: 'tag tag-accent', paused: 'tag tag-outline', idle: 'tag tag-neutral', done: 'tag tag-neutral', error: 'tag tag-outline' };
+const CORAL = 'oklch(0.76 0.12 28)';
+let uid = 1000;
+
+async function parseGcode(file) {
+  const txt = await file.slice(0, 4e6).text();
+  let thumb = null, best = 0;
+  const re = /; ?(?:thumbnail|thumbnail_PNG|png) begin (\d+)[x ](\d+)[^\n]*\n([\s\S]*?); ?(?:thumbnail|thumbnail_PNG|png) end/g;
+  let m;
+  while ((m = re.exec(txt))) { const a = +m[1] * +m[2]; if (a > best) { best = a; thumb = 'data:image/png;base64,' + m[3].replace(/[;\s]/g, ''); } }
+  let total = 0;
+  const t1 = txt.match(/;TIME:(\d+)/);
+  if (t1) total = +t1[1];
+  else {
+    const tail = await file.slice(Math.max(0, file.size - 2e5)).text();
+    const t2 = (txt + tail).match(/estimated printing time[^=]*=\s*([^\n]+)/);
+    if (t2) { const g = (u) => +((t2[1].match(new RegExp('(\\d+)' + u)) || [0, 0])[1]); total = g('d') * 86400 + g('h') * H + g('m') * M + g('s'); }
+  }
+  return { id: ++uid, name: file.name, total: total || 2 * H, thumb };
+}
+
+class Component extends DCLogic {
+  state = { printers: INIT, sel: null, cf: null, up: null };
+  fileRef = React.createRef();
+
+  componentDidMount() { this.t = setInterval(() => this.tick(), 1000); }
+  componentWillUnmount() { clearInterval(this.t); }
+
+  tick() {
+    if (this.props.simular === false) return;
+    const j = () => (Math.random() - .5) * 1.2;
+    this.setState(s => ({ printers: s.printers.map(p => {
+      const n = { ...p };
+      if (p.status === 'printing') { n.elapsed = Math.min(p.total, p.elapsed + 20); if (n.elapsed >= p.total) n.status = 'done'; }
+      const ease = (c, t) => t ? c + (t - c) * .35 + j() : c + (26 - c) * .05;
+      n.noz = ease(p.noz, n.status === 'done' ? 0 : p.nozT); n.bed = ease(p.bed, n.status === 'done' ? 0 : p.bedT);
+      return n;
+    }) }));
+  }
+
+  upd(id, f) { this.setState(s => ({ printers: s.printers.map(p => p.id === id ? { ...p, ...f(p) } : p) })); }
+  startJob(id, qid) {
+    this.upd(id, p => {
+      const item = qid ? p.queue.find(x => x.id === qid) : p.queue[0];
+      if (!item) return { status: 'idle', file: null, elapsed: 0, total: 0, thumb: null };
+      return { status: 'printing', file: item.name, total: item.total, elapsed: 0, thumb: item.thumb, layers: 400, fil: 30, nozT: 220, bedT: 60, error: null, queue: p.queue.filter(x => x !== item) };
+    });
+  }
+  confirm(kind, id) {
+    const p = this.state.printers.find(x => x.id === id);
+    const C = {
+      cancel: { title: `Cancelar impressão em ${p && p.name}?`, body: 'O Klipper executa CANCEL_PRINT: o trabalho é encerrado e não pode ser retomado.', label: 'Cancelar impressão',
+        run: () => this.upd(id, () => ({ status: 'idle', file: null, elapsed: 0, total: 0, thumb: null, nozT: 0, bedT: 0 })) },
+      estop: { title: `Parada de emergência em ${p && p.name}?`, body: 'Envia M112: desliga aquecedores e motores imediatamente. Será preciso FIRMWARE_RESTART para voltar.', label: 'Parar agora',
+        run: () => this.upd(id, () => ({ status: 'error', nozT: 0, bedT: 0, error: 'Shutdown due to M112 command — use FIRMWARE_RESTART.' })) },
+      estopAll: { title: 'Parada de emergência em todas as 8?', body: 'Envia M112 para todas as impressoras. Todas as impressões em andamento serão perdidas.', label: 'Parar todas',
+        run: () => this.setState(s => ({ printers: s.printers.map(p => ({ ...p, status: 'error', nozT: 0, bedT: 0, error: 'Shutdown due to M112 command — use FIRMWARE_RESTART.' })) })) },
+    }[kind];
+    this.setState({ cf: C });
+  }
+  openUpload(ids) { this.setState({ up: { files: [], targets: ids } }); }
+  async addFiles(list) {
+    const files = await Promise.all([...list].map(parseGcode));
+    this.setState(s => ({ up: { ...s.up, files: [...s.up.files, ...files] } }));
+  }
+  doUpload(print) {
+    const { files, targets } = this.state.up;
+    this.setState(s => ({ up: null, printers: s.printers.map(p => {
+      if (!targets.includes(p.id)) return p;
+      const items = files.map(f => ({ ...f, id: ++uid }));
+      return { ...p, queue: [...p.queue, ...items] };
+    }) }), () => {
+      if (print) this.state.printers.forEach(p => { if (targets.includes(p.id) && (p.status === 'idle' || p.status === 'done')) this.startJob(p.id, p.queue[p.queue.length - files.length].id); });
+    });
+  }
+
+  view(p) {
+    const stop = f => e => { e && e.stopPropagation && e.stopPropagation(); f(); };
+    const pct = p.total ? p.elapsed / p.total : 0, rem = p.total - p.elapsed;
+    const active = p.status === 'printing' || p.status === 'paused', free = p.status === 'idle' || p.status === 'done';
+    const layer = Math.round(pct * p.layers);
+    return {
+      ...p, statusLabel: LABEL[p.status], tagClass: TAG[p.status], tagColor: p.status === 'error' ? CORAL : '',
+      edge: p.status === 'error' ? '0 0 0 1px oklch(0.6 0.12 28)' : p.status === 'paused' ? '0 0 0 1px var(--color-neutral-600)' : 'var(--shadow-sm)',
+      isPrinting: p.status === 'printing', isPaused: p.status === 'paused', isActive: active, isIdle: p.status === 'idle', isDone: p.status === 'done', isError: p.status === 'error',
+      hasFile: !!p.file, thumbBg: p.thumb ? `url("${p.thumb}")` : 'none', hasThumb: !!p.thumb, noThumb: !p.thumb, thumbLabel: p.file ? 'miniatura do G-code' : 'mesa vazia',
+      thumbOpacity: p.status === 'paused' || p.status === 'error' ? .45 : 1,
+      pctTxt: Math.floor(pct * 100) + '%', pctW: (pct * 100).toFixed(1) + '%', barColor: p.status === 'printing' ? 'var(--color-accent)' : 'var(--color-neutral-500)',
+      remain: fmt(rem), eta: eta(rem),
+      nozTxt: `${Math.round(p.noz)}° / ${p.nozT}°`, bedTxt: `${Math.round(p.bed)}° / ${p.bedT}°`,
+      queueCount: p.queue.length, emptyQ: !p.queue.length,
+      queueTxt: p.queue.length ? `Próximo: ${p.queue[0].name}` : 'Fila vazia',
+      canStart: free && p.queue.length > 0, emptyQueue: free && !p.queue.length,
+      startLabel: p.status === 'done' ? 'Mesa livre · próximo' : 'Iniciar próximo',
+      stats: [
+        { k: 'Restante', v: active ? fmt(rem) : '—' }, { k: 'Término previsto', v: active ? eta(rem) : '—' }, { k: 'Decorrido', v: fmt(p.elapsed) },
+        { k: 'Camada', v: `${layer} / ${p.layers}` }, { k: 'Altura Z', v: (layer * .2).toFixed(1) + ' mm' }, { k: 'Filamento', v: `${(pct * p.fil).toFixed(1)} / ${p.fil} m` },
+      ],
+      heaters: [
+        { icon: 'ph ph-thermometer-simple', label: 'Bico', cur: Math.round(p.noz) + '°', target: p.nozT, onSet: e => { const v = +e.target.value || 0; this.upd(p.id, () => ({ nozT: Math.min(300, v) })); }, onOff: () => this.upd(p.id, () => ({ nozT: 0 })) },
+        { icon: 'ph ph-square-half-bottom', label: 'Mesa', cur: Math.round(p.bed) + '°', target: p.bedT, onSet: e => { const v = +e.target.value || 0; this.upd(p.id, () => ({ bedT: Math.min(110, v) })); }, onOff: () => this.upd(p.id, () => ({ bedT: 0 })) },
+      ],
+      queue: p.queue.map((x, i) => ({ ...x, thumbBg: x.thumb ? `url("${x.thumb}")` : 'none', dur: 'estimado ' + fmt(x.total), hasThumb: !!x.thumb, noThumb: !x.thumb, canStart: free,
+        onStart: () => this.startJob(p.id, x.id),
+        onUp: () => this.upd(p.id, pp => { const a = [...pp.queue]; if (i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]]; return { queue: a }; }),
+        onRemove: () => this.upd(p.id, pp => ({ queue: pp.queue.filter(y => y.id !== x.id) })) })),
+      open: () => this.setState({ sel: p.id }),
+      onPause: stop(() => this.upd(p.id, () => ({ status: 'paused' }))),
+      onResume: stop(() => this.upd(p.id, () => ({ status: 'printing' }))),
+      onCancel: stop(() => this.confirm('cancel', p.id)),
+      onEstop: stop(() => this.confirm('estop', p.id)),
+      onStartNext: stop(() => this.startJob(p.id)),
+      onRestart: stop(() => this.upd(p.id, () => ({ status: 'idle', error: null, file: null, elapsed: 0, total: 0, thumb: null }))),
+      onUpload: stop(() => this.openUpload([p.id])),
+    };
+  }
+
+  renderVals() {
+    const { printers, sel, cf, up } = this.state;
+    const views = printers.map(p => this.view(p));
+    const c = st => printers.filter(p => st.includes(p.status)).length;
+    const next = printers.filter(p => p.status === 'printing').sort((a, b) => (a.total - a.elapsed) - (b.total - b.elapsed))[0];
+    const cols = this.props.colunas ?? '4';
+    return {
+      printers: views,
+      gridCols: `repeat(auto-fill, minmax(max(300px, calc((100% - ${cols - 1} * 16.8px) / ${cols})), 1fr))`,
+      sum: { printingTxt: c(['printing']) + ' imprimindo', pausedTxt: c(['paused']) + ' pausada', freeTxt: c(['idle', 'done']) + ' livre', errorTxt: c(['error']) + ' erro',
+        nextTxt: next ? `Próxima a terminar: ${next.name} em ${fmt(next.total - next.elapsed)}` : '' },
+      hasSel: sel != null, d: sel != null ? views.find(v => v.id === sel) : {}, closeSel: () => this.setState({ sel: null }),
+      openUploadAll: () => this.openUpload(printers.filter(p => p.status === 'idle' || p.status === 'done').map(p => p.id)),
+      askEstopAll: () => this.confirm('estopAll'),
+      cf: cf ? { open: true, ...cf, no: () => this.setState({ cf: null }), yes: () => { cf.run(); this.setState({ cf: null }); } } : { open: false },
+      up: up ? { open: true, files: up.files.map(f => ({ ...f, thumbBg: f.thumb ? `url("${f.thumb}")` : 'none', dur: 'estimado ' + fmt(f.total), hasThumb: !!f.thumb, noThumb: !f.thumb })), disabled: !up.files.length || !up.targets.length,
+        targets: printers.map(p => ({ name: p.name, st: LABEL[p.status], cls: up.targets.includes(p.id) ? 'btn btn-primary' : 'btn btn-ghost',
+          toggle: () => this.setState(s => ({ up: { ...s.up, targets: s.up.targets.includes(p.id) ? s.up.targets.filter(x => x !== p.id) : [...s.up.targets, p.id] } })) })) } : { open: false },
+      fileRef: this.fileRef,
+      pickFiles: () => this.fileRef.current && this.fileRef.current.click(),
+      onFiles: e => { this.addFiles(e.target.files); e.target.value = ''; },
+      onDragOver: e => e.preventDefault(),
+      onDrop: e => { e.preventDefault(); this.addFiles(e.dataTransfer.files); },
+      selectFree: () => this.setState(s => ({ up: { ...s.up, targets: printers.filter(p => p.status === 'idle' || p.status === 'done').map(p => p.id) } })),
+      selectAll: () => this.setState(s => ({ up: { ...s.up, targets: printers.map(p => p.id) } })),
+      closeUpload: () => this.setState({ up: null }),
+      uploadQueue: () => this.doUpload(false),
+      uploadPrint: () => this.doUpload(true),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+*.log
+.DS_Store
+Thumbs.db
+
+# IPs reais das impressoras ficam só na máquina (use printers.example.json como modelo)
+printers.json

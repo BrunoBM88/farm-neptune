@@ -1,0 +1,141 @@
+/* Estilos do painel sobre o Nocturne (nocturne.css). Cores de perigo ficam fora do DS. */
+:root {
+  --danger: oklch(0.76 0.12 28);
+  --danger-edge: oklch(0.6 0.12 28);
+  --danger-text: oklch(0.82 0.08 28);
+  --danger-bg: color-mix(in srgb, oklch(0.6 0.12 28) 14%, transparent);
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+body { margin: 0; background: #161826; }
+
+.app {
+  min-height: 100vh;
+  background: radial-gradient(1200px 500px at 0% 0%, var(--color-accent-900), transparent 70%), var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.mono { font-family: var(--mono); }
+.muted { color: var(--color-neutral-500); }
+.section-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-neutral-500); }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.btn-danger { color: var(--danger) !important; border-color: var(--danger-edge) !important; }
+.btn .spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- cabeçalho ---------- */
+.header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding: var(--space-6) var(--space-8); }
+.header-actions { margin-left: auto; display: flex; gap: var(--space-3); white-space: nowrap; flex-wrap: wrap; }
+
+/* ---------- grade e card ---------- */
+.grid { padding: var(--space-8); display: grid; gap: var(--space-6); }
+.card-in { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.card-p {
+  display: flex; flex-direction: column; padding: var(--space-6);
+  background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  cursor: pointer; min-width: 0; transition: box-shadow .15s;
+}
+.card-p:hover { box-shadow: var(--shadow-md); }
+.card-p.is-paused { box-shadow: 0 0 0 1px var(--color-neutral-600); }
+.card-p.is-error { box-shadow: 0 0 0 1px var(--danger-edge); }
+.card-p.is-offline { opacity: .55; }
+.card-p:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.thumb {
+  position: relative; border-radius: var(--radius-md); overflow: hidden;
+  background: radial-gradient(ellipse at 50% 70%, var(--color-accent-900), var(--color-bg) 75%);
+  display: flex; align-items: center; justify-content: center;
+}
+.thumb img { width: 80%; height: 80%; object-fit: contain; }
+.thumb.dim > :not(.thumb-overlay) { opacity: .45; }
+.thumb-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.thumb-empty span { font: 11px var(--mono); color: var(--color-neutral-600); }
+.thumb-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+.bar { border-radius: 3px; background: var(--color-neutral-800); overflow: hidden; }
+.bar > div { height: 100%; transition: width .5s; }
+
+.errbox { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--danger-bg); font: 12px/1.4 var(--mono); color: var(--danger-text); white-space: pre-wrap; word-break: break-word; }
+
+.temps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: 12px; color: var(--color-neutral-400); white-space: nowrap; }
+.temps b { font-weight: 400; color: var(--color-text); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: auto; white-space: nowrap; }
+
+/* ---------- modo "cabe na tela" (desktop / tela cheia) ---------- */
+.app-fit { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.app-fit > .header, .app-fit > .banner { flex: none; }
+.grid.fit { flex: 1; min-height: 0; box-sizing: border-box; padding-top: var(--space-4); }
+.grid.fit .card-p { min-height: 0; overflow: hidden; container: card / size; }
+.grid.fit .thumb { flex: 1 1 0; min-height: 0; aspect-ratio: auto !important; }
+.grid.fit .card-in > :not(.thumb) { flex-shrink: 0; }
+.grid.fit .thumb img { max-width: 80%; max-height: 85%; width: auto; height: auto; }
+.grid.fit .errbox { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; flex: none; }
+/* cards baixos: primeiro compacta, depois some a miniatura, depois as temperaturas */
+@container card (max-height: 360px) {
+  .card-in { gap: var(--space-3); }
+  .card-in .pct { font-size: 20px !important; }
+  .errbox { -webkit-line-clamp: 2 !important; padding: var(--space-2) var(--space-3); }
+}
+/* cards estreitos: botões e temperaturas numa linha só */
+@container card (max-width: 300px) {
+  .actions { flex-wrap: nowrap; gap: var(--space-2); }
+  .actions .btn { min-width: 0; padding-left: var(--space-3); padding-right: var(--space-3); overflow: hidden; text-overflow: ellipsis; }
+  .temps { flex-wrap: nowrap; gap: var(--space-4); overflow: hidden; }
+  .card-in > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@container card (max-height: 240px) {
+  .thumb { display: none !important; }
+}
+@container card (max-height: 190px) {
+  .temps { display: none; }
+}
+
+/* ---------- drawer ---------- */
+.backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 10; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(580px, 100vw); overflow: auto;
+  background: var(--color-surface); box-shadow: var(--shadow-lg); z-index: 11;
+  display: grid; grid-auto-rows: max-content; align-content: start; gap: var(--space-8); padding: var(--space-8);
+  box-sizing: border-box;
+}
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); padding-top: var(--space-3); }
+.stats div { display: flex; flex-direction: column; gap: 2px; }
+.stats span:first-child { font-size: 12px; color: var(--color-neutral-500); }
+.stats span:last-child { font-size: 16px; font-weight: 500; }
+.heater { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.qitem { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-bg); }
+.mini { flex: none; border-radius: var(--radius-sm); background: var(--color-accent-900); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mini img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ---------- diálogos ---------- */
+.dialog-backdrop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+.dialog { max-height: 92vh; overflow: auto; box-sizing: border-box; }
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8);
+  border: 1px dashed var(--color-neutral-700); border-radius: var(--radius-md); cursor: pointer; text-align: center;
+}
+.dropzone:hover, .dropzone.over { border-color: var(--color-accent); }
+.targets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.targets .btn { justify-content: space-between; min-width: 0; }
+@media (max-width: 560px) { .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.settings-row { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: var(--space-3); align-items: center; }
+
+/* ---------- toasts ---------- */
+.toasts { position: fixed; bottom: var(--space-8); left: 50%; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: var(--space-3); width: min(520px, calc(100vw - 32px)); }
+.toast {
+  display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); font-size: 13px;
+}
+.toast.error { box-shadow: 0 0 0 1px var(--danger-edge), 0 6px 18px rgba(0,0,0,.55); }
+.toast.error i { color: var(--danger); }
+.toast span { flex: 1; word-break: break-word; }
+
+.banner { margin: 0 var(--space-8); padding: var(--space-4) var(--space-6); border-radius: var(--radius-md); background: var(--danger-bg); color: var(--danger-text); }
+
+@media (max-width: 640px) {
+  .header, .grid { padding-left: 16px; padding-right: 16px; }
+  .drawer { padding: var(--space-6); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
