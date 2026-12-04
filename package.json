@@ -1,7 +1,7 @@
 {
   "name": "farm-neptune",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Painel web para várias impressoras Klipper/Moonraker (Elegoo Neptune 4 Max).",
   "scripts": {

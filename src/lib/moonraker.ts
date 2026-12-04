@@ -1,6 +1,7 @@
 // Conexão com uma impressora Moonraker (um WebSocket JSON-RPC por impressora).
 // Tudo passa pelo proxy do próprio painel em /mr/<host>/..., então o navegador
 // nunca fala direto com a impressora (sem problemas de CORS).
+import { uid } from './uid';
 import type { ConnState, FileMeta, KlipperObjects, PrinterConfig, PrinterSnapshot, QueueItem } from './types';
 
 const SUBSCRIBE = {
@@ -320,7 +321,7 @@ export class PrinterConnection {
       await this.rpc('server.job_queue.post_job', { filenames });
       await this.refreshQueue(false);
     } else {
-      this.queue = [...this.queue, ...filenames.map((f) => ({ id: crypto.randomUUID(), filename: f }))];
+      this.queue = [...this.queue, ...filenames.map((f) => ({ id: uid(), filename: f }))];
       this.saveLocal();
       await this.refreshQueue(false);
     }

@@ -1,3 +1,4 @@
+import { uid } from '../lib/uid';
 import type { CSSProperties, ReactNode, MouseEvent } from 'react';
 import { farm, useFarm } from '../lib/store';
 
@@ -31,7 +32,7 @@ export function Btn({ kind = 'secondary', icon, children, busyKey, action, onCli
   const isBusy = !!busyKey && busy.has(busyKey);
   const handle = (e: MouseEvent) => {
     e.stopPropagation(); // botões dentro do card não abrem o detalhe
-    if (action) void farm.run(busyKey ?? crypto.randomUUID(), action);
+    if (action) void farm.run(busyKey ?? uid(), action);
     else onClick?.();
   };
   return (

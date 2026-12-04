@@ -1,3 +1,4 @@
+import { uid } from './uid';
 // Lê a miniatura e o tempo estimado de um .gcode local (reaproveitado do protótipo).
 export interface LocalGcode {
   key: string;
@@ -33,5 +34,5 @@ export async function parseGcode(file: File): Promise<LocalGcode> {
       total = g('d') * 86400 + g('h') * H + g('m') * 60 + g('s');
     }
   }
-  return { key: crypto.randomUUID(), file, name: file.name, total: total || null, thumb };
+  return { key: uid(), file, name: file.name, total: total || null, thumb };
 }
